@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from collections import Counter
+from math import floor
 from statistics import mean
+from typing import Sequence
 
 REQUEST_LATENCIES: list[int] = []
 REQUEST_COSTS: list[float] = []
@@ -28,12 +30,27 @@ def record_error(error_type: str) -> None:
 
 
 
-def percentile(values: list[int], p: int) -> float:
+def percentile(values: Sequence[int | float], p: float) -> float:
+    """Return an inclusive percentile using linear interpolation.
+
+    The inclusive method keeps P50 intuitive for an even number of requests
+    (for example, P50 of ``[100, 200, 300, 400]`` is ``250``) and returns the
+    observed minimum/maximum for P0/P100.
+    """
+    if not 0 <= p <= 100:
+        raise ValueError("p must be between 0 and 100")
     if not values:
         return 0.0
-    items = sorted(values)
-    idx = max(0, min(len(items) - 1, round((p / 100) * len(items) + 0.5) - 1))
-    return float(items[idx])
+
+    items = sorted(float(value) for value in values)
+    if len(items) == 1:
+        return items[0]
+
+    position = (len(items) - 1) * (p / 100)
+    lower = floor(position)
+    upper = min(lower + 1, len(items) - 1)
+    fraction = position - lower
+    return items[lower] + (items[upper] - items[lower]) * fraction
 
 
 
@@ -47,6 +64,10 @@ def snapshot() -> dict:
         "total_cost_usd": round(sum(REQUEST_COSTS), 4),
         "tokens_in_total": sum(REQUEST_TOKENS_IN),
         "tokens_out_total": sum(REQUEST_TOKENS_OUT),
+        "errors_total": sum(ERRORS.values()),
+        "error_rate_pct": round((sum(ERRORS.values()) / TRAFFIC) * 100, 4)
+        if TRAFFIC
+        else 0.0,
         "error_breakdown": dict(ERRORS),
         "quality_avg": round(mean(QUALITY_SCORES), 4) if QUALITY_SCORES else 0.0,
     }

@@ -27,6 +27,47 @@ REQUIRED_PANEL_FIELDS = (
     "threshold",
 )
 
+# The dashboard is a data contract, not merely a six-card layout.  Each panel
+# must keep this mapping so its visualisation can be compared with the logs.
+PANEL_CONTRACT = {
+    "latency": {
+        "events": {"response_sent"},
+        "fields": {"latency_ms"},
+        "aggregations": {"p50", "p95", "p99"},
+        "unit": "ms",
+    },
+    "traffic": {
+        "events": {"request_received"},
+        "fields": {"event"},
+        "aggregations": {"count", "rate_per_minute"},
+        "unit": "requests_per_minute",
+    },
+    "errors": {
+        "events": {"request_received", "request_failed"},
+        "fields": {"error_type"},
+        "aggregations": {"error_rate_pct", "count_by_value"},
+        "unit": "percent",
+    },
+    "cost": {
+        "events": {"response_sent"},
+        "fields": {"cost_usd"},
+        "aggregations": {"sum_by_minute", "total"},
+        "unit": "usd",
+    },
+    "tokens": {
+        "events": {"response_sent"},
+        "fields": {"tokens_in", "tokens_out"},
+        "aggregations": {"sum_by_field"},
+        "unit": "tokens",
+    },
+    "quality": {
+        "events": {"response_sent"},
+        "fields": {"quality_score"},
+        "aggregations": {"mean"},
+        "unit": "score_0_to_1",
+    },
+}
+
 
 class DashboardConfigError(ValueError):
     pass
@@ -74,6 +115,21 @@ def load_dashboard_config(path: Path) -> dict:
         if not all(isinstance(panel[field], list) for field in ("events", "fields", "aggregations")):
             raise DashboardConfigError(
                 f"'{panel_id}.events/fields/aggregations' phải là danh sách"
+            )
+
+        contract = PANEL_CONTRACT[panel_id]
+        for field in ("events", "fields", "aggregations"):
+            if set(panel[field]) != contract[field]:
+                raise DashboardConfigError(
+                    f"'{panel_id}.{field}' không đúng dashboard contract"
+                )
+        if panel["source"] != "data/logs.jsonl":
+            raise DashboardConfigError(
+                f"'{panel_id}.source' phải là 'data/logs.jsonl'"
+            )
+        if panel["unit"] != contract["unit"]:
+            raise DashboardConfigError(
+                f"'{panel_id}.unit' phải là '{contract['unit']}'"
             )
 
         threshold = panel["threshold"]
