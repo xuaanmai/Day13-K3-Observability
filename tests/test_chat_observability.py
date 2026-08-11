@@ -29,8 +29,18 @@ def test_chat_response_log_exposes_quality_for_dashboard(
 
     assert response.status_code == 200
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    request_event = next(event for event in events if event["event"] == "request_received")
     response_event = next(event for event in events if event["event"] == "response_sent")
+    assert request_event["user_id_hash"] == "2a2006df8771"
+    assert request_event["session_id"] == "session-01"
+    assert request_event["feature"] == "qa"
+    assert request_event["model"] == "claude-sonnet-4-5"
+    assert request_event["env"] == "dev"
     assert response_event["quality_score"] == response.json()["quality_score"]
+    assert response_event["session_id"] == "session-01"
+    assert response_event["feature"] == "qa"
+    assert response_event["model"] == "claude-sonnet-4-5"
+    assert response_event["env"] == "dev"
 
 
 def test_middleware_uses_incoming_x_request_id(monkeypatch, tmp_path: Path) -> None:
@@ -121,4 +131,3 @@ def test_middleware_response_headers_present(monkeypatch, tmp_path: Path) -> Non
     # response time must be a valid non-negative number
     elapsed = float(response.headers["x-response-time-ms"])
     assert elapsed >= 0
-
