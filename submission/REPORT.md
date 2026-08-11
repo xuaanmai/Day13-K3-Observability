@@ -74,4 +74,4 @@
 | Lê Tuấn Hiệp | Role 2 - log enrichment, metrics, dashboard contract | `commit ab9c392` | Hiểu cách đưa log thành panel và validator contract |
 | Cao Hữu Phúc | Role 3 - PII scrubbing và logging hygiene | `commit 9af9830` | Hiểu cách redact PII nhưng vẫn giữ log có giá trị debug |
 | Nguyễn Thị Xuân Mai | Role 4 - dashboard, SLO, alert rules và runbook | `commit f092dde`, `commit 0395fcb` | Hiểu cách đặt threshold, SLO và symptom-based alert |
-| Trần Doãn Hưng | Role 5 - tracing, prompt versioning, Langfuse metadata | [Bổ sung commit nếu có] | Hiểu cách nối trace với prompt metadata và evidence rollback |
+| Trần Doãn Hưng | Role 5 - tracing, prompt versioning, Langfuse metadata | `commit 79c7829` | Hiểu cách nối trace với prompt metadata và evidence rollback |
